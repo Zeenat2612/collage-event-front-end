@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   Mail,
@@ -11,7 +11,9 @@ import {
   Save,
   Shield,
   Ticket,
-  GraduationCap
+  GraduationCap,
+  X,
+  Lock
 } from 'lucide-react';
 
 export default function UserProfile({
@@ -23,23 +25,49 @@ export default function UserProfile({
   const [isEditing, setIsEditing] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const [formData, setFormData] = useState({
-    name: currentUser?.name || 'Zeenat',
-    email: currentUser?.email || 'zeenat@college.edu',
-    phone: currentUser?.phone || '+91 98765 43210',
-    studentId: currentUser?.studentId || 'CS-2023-8942',
-    department: currentUser?.department || 'Computer Science & Engineering',
-    yearSemester: currentUser?.yearSemester || '3rd Year (6th Sem)',
-    bio: currentUser?.bio || 'Computer Science student passionate about AI, web technologies, and organizing campus technical fests.'
+  // Helper to resolve user values from currentUser or established defaults
+  const getInitialProfile = (user) => ({
+    name: user?.name || 'Zeenat',
+    email: user?.email || 'zeenat@college.edu',
+    phone: user?.phone || '+91 98765 43210',
+    studentId: user?.studentId || 'CS-2023-8942',
+    department: user?.department || 'Computer Science & Engineering',
+    yearSemester: user?.yearSemester || '3rd Year (6th Sem)',
+    bio: user?.bio || 'Computer Science student passionate about AI, web technologies, and organizing campus technical fests.'
   });
+
+  // Keep saved state snapshot to restore on Cancel Edit
+  const [savedData, setSavedData] = useState(() => getInitialProfile(currentUser));
+  const [formData, setFormData] = useState(() => getInitialProfile(currentUser));
+
+  // Sync if currentUser updates from auth or parent component
+  useEffect(() => {
+    if (currentUser) {
+      const updated = getInitialProfile(currentUser);
+      setSavedData(updated);
+      setFormData(updated);
+    }
+  }, [currentUser]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleStartEdit = () => {
+    setIsEditing(true);
+  };
+
+  // Revert all edits and restore previous saved state
+  const handleCancelEdit = () => {
+    setFormData({ ...savedData });
+    setIsEditing(false);
+  };
+
+  // Commit changes, update parent state / localStorage, and exit edit mode
   const handleSave = (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    setSavedData({ ...formData });
     if (onUpdateUser) {
       onUpdateUser({ ...currentUser, ...formData });
     }
@@ -109,6 +137,11 @@ export default function UserProfile({
             >
               Verified Student
             </span>
+            {isEditing && (
+              <span className="profile-editing-indicator">
+                <Edit3 size={12} /> Editing Mode
+              </span>
+            )}
           </div>
 
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
@@ -128,13 +161,36 @@ export default function UserProfile({
           </div>
         </div>
 
-        <button
-          className={isEditing ? 'btn-primary' : 'btn-outline'}
-          onClick={() => setIsEditing(!isEditing)}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <Edit3 size={15} /> {isEditing ? 'Cancel Editing' : 'Edit Profile'}
-        </button>
+        {!isEditing ? (
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={handleStartEdit}
+            style={{ alignSelf: 'flex-start' }}
+            id="overview-edit-profile-btn"
+          >
+            <Edit3 size={15} /> Edit Profile
+          </button>
+        ) : (
+          <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', alignSelf: 'flex-start' }}>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={handleCancelEdit}
+              id="overview-cancel-edit-btn"
+            >
+              <X size={15} /> Cancel Edit
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleSave}
+              id="overview-save-changes-btn"
+            >
+              <Save size={15} /> Save Changes
+            </button>
+          </div>
+        )}
       </div>
 
       {savedSuccess && (
@@ -204,9 +260,20 @@ export default function UserProfile({
       <div className="user-dashboard-layout">
         {/* Left Column: Form Details */}
         <div className="card-widget">
-          <h3 className="section-title" style={{ fontSize: '1.05rem', marginBottom: '1.25rem' }}>
-            Personal & Academic Information
-          </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <h3 className="section-title" style={{ fontSize: '1.05rem', margin: 0 }}>
+              Personal & Academic Information
+            </h3>
+            {isEditing ? (
+              <span style={{ fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 600 }}>
+                Editable Mode Active &bull; Modify fields below
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Click "Edit Profile" above to edit details
+              </span>
+            )}
+          </div>
 
           <form onSubmit={handleSave}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '1rem' }}>
@@ -217,42 +284,32 @@ export default function UserProfile({
                 <input
                   type="text"
                   name="name"
+                  id="profile-name-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={formData.name}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter full name"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Email Address
+                <label style={{ display: 'flex', alignItems: 'center', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6, flexWrap: 'wrap' }}>
+                  <span>Email Address</span>
+                  <span className="profile-readonly-badge">
+                    <Lock size={10} /> Read Only &bull; Account Identity
+                  </span>
                 </label>
                 <input
                   type="email"
                   name="email"
+                  id="profile-email-input"
+                  className="profile-form-input readonly-field"
                   value={formData.email}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  disabled
+                  readOnly
+                  title="Email is your primary account identifier and cannot be edited."
                 />
               </div>
 
@@ -263,19 +320,13 @@ export default function UserProfile({
                 <input
                   type="text"
                   name="studentId"
+                  id="profile-student-id-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={formData.studentId}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter student ID"
                 />
               </div>
 
@@ -286,19 +337,13 @@ export default function UserProfile({
                 <input
                   type="text"
                   name="phone"
+                  id="profile-phone-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={formData.phone}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter phone number"
                 />
               </div>
 
@@ -309,19 +354,13 @@ export default function UserProfile({
                 <input
                   type="text"
                   name="department"
+                  id="profile-department-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={formData.department}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter department"
                 />
               </div>
 
@@ -332,19 +371,13 @@ export default function UserProfile({
                 <input
                   type="text"
                   name="yearSemester"
+                  id="profile-year-semester-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={formData.yearSemester}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter semester/batch"
                 />
               </div>
             </div>
@@ -355,36 +388,31 @@ export default function UserProfile({
               </label>
               <textarea
                 name="bio"
+                id="profile-bio-input"
                 rows={3}
+                className={`profile-form-textarea ${isEditing ? 'editable-active' : ''}`}
                 value={formData.bio}
                 onChange={handleChange}
                 disabled={!isEditing}
-                style={{
-                  width: '100%',
-                  padding: '0.625rem 0.85rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                  fontSize: '0.875rem',
-                  resize: 'vertical'
-                }}
+                readOnly={!isEditing}
+                placeholder="Tell us about yourself and campus activities..."
               />
             </div>
 
             {isEditing && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <button
                   type="button"
                   className="btn-outline"
-                  onClick={() => setIsEditing(false)}
+                  onClick={handleCancelEdit}
+                  id="form-cancel-edit-btn"
                 >
-                  Cancel
+                  <X size={15} /> Cancel Edit
                 </button>
                 <button
                   type="submit"
                   className="btn-primary"
+                  id="form-save-changes-btn"
                 >
                   <Save size={15} /> Save Changes
                 </button>

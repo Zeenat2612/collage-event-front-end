@@ -16,7 +16,8 @@ export default function Header({
   userGreeting,
   sidebarOpen,
   setSidebarOpen,
-  onLogout
+  onLogout,
+  onNavigateTab
 }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -145,7 +146,9 @@ export default function Header({
               <div
                 className="dropdown-item"
                 onClick={() => {
-                  alert(`Switched to ${userGreeting}'s Profile Settings`);
+                  if (onNavigateTab) {
+                    onNavigateTab('profile');
+                  }
                   setShowProfileMenu(false);
                 }}
               >

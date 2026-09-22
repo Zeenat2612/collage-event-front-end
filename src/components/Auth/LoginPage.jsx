@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { loginUser } from '../../api/authApi';
 import {
   Sparkles,
   Sun,
@@ -97,7 +98,7 @@ export default function LoginPage({
     }, 500);
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
@@ -110,21 +111,34 @@ export default function LoginPage({
 
       setLoading(true);
 
-      setTimeout(() => {
-        setLoading(false);
-        const defaultName = demoAccounts[selectedRole].name;
-        const derivedName = email.includes('@')
-          ? email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1)
-          : defaultName;
+      try {
+        // Call real FastAPI backend: POST /api/auth/login
+        const response = await loginUser(email.trim(), password.trim(), selectedRole);
+
+        // Store tokens in localStorage as required by the API layer
+        localStorage.setItem('access_token', response.access_token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+
+        // Build the user shape that App.jsx's handleLogin() expects
+        const backendUser = response.user || {};
+        const derivedName =
+          backendUser.name ||
+          backendUser.full_name ||
+          (email.includes('@')
+            ? email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1)
+            : demoAccounts[selectedRole].name);
 
         onLogin({
-          role: selectedRole,
-          email: email.trim(),
+          role: backendUser.role || selectedRole,
+          email: backendUser.email || email.trim(),
           name: derivedName
         });
-      }, 600);
+      } catch (err) {
+        setLoading(false);
+        setErrorMessage(err.message || 'Login failed. Please check your credentials.');
+      }
     } else {
-      // Sign up flow
+      // Sign up flow — not yet connected to backend, keep existing mock behaviour
       if (!fullName.trim() || !email.trim() || !password.trim()) {
         setErrorMessage('Please fill out all required fields.');
         return;

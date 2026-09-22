@@ -10,14 +10,16 @@ import {
   CheckCircle,
   Building,
   ShieldCheck,
-  Star
+  Star,
+  X,
+  Lock
 } from 'lucide-react';
 
 export default function OrganizerProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const [clubData, setClubData] = useState({
+  const initialClubData = {
     clubName: 'Event Club',
     department: 'Student Affairs & Campus Activities',
     leadCoordinator: 'Zeenat',
@@ -26,15 +28,28 @@ export default function OrganizerProfile() {
     phone: '+91 98112 34567',
     officeLocation: 'Student Union Building, Room 204',
     bio: 'Official campus event organization committee dedicated to hosting technical hackathons, cultural festivals, academic symposiums, and sports championships.'
-  });
+  };
+
+  const [savedClubData, setSavedClubData] = useState(initialClubData);
+  const [clubData, setClubData] = useState(initialClubData);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setClubData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleStartEdit = () => {
+    setIsEditing(true);
+  };
+
+  const handleCancelEdit = () => {
+    setClubData({ ...savedClubData });
+    setIsEditing(false);
+  };
+
   const handleSave = (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    setSavedClubData({ ...clubData });
     setIsEditing(false);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
@@ -123,13 +138,36 @@ export default function OrganizerProfile() {
           </div>
         </div>
 
-        <button
-          className={isEditing ? 'btn-primary' : 'btn-outline'}
-          onClick={() => setIsEditing(!isEditing)}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <Edit2 size={15} /> {isEditing ? 'Cancel' : 'Edit Profile'}
-        </button>
+        {!isEditing ? (
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={handleStartEdit}
+            style={{ alignSelf: 'flex-start' }}
+            id="org-overview-edit-btn"
+          >
+            <Edit2 size={15} /> Edit Profile
+          </button>
+        ) : (
+          <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', alignSelf: 'flex-start' }}>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={handleCancelEdit}
+              id="org-overview-cancel-edit-btn"
+            >
+              <X size={15} /> Cancel Edit
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleSave}
+              id="org-overview-save-changes-btn"
+            >
+              <Save size={15} /> Save Changes
+            </button>
+          </div>
+        )}
       </div>
 
       {savedSuccess && (
@@ -212,19 +250,13 @@ export default function OrganizerProfile() {
                 <input
                   type="text"
                   name="clubName"
+                  id="org-club-name-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={clubData.clubName}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter club name"
                 />
               </div>
 
@@ -235,19 +267,13 @@ export default function OrganizerProfile() {
                 <input
                   type="text"
                   name="leadCoordinator"
+                  id="org-coordinator-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={clubData.leadCoordinator}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter coordinator name"
                 />
               </div>
 
@@ -258,42 +284,32 @@ export default function OrganizerProfile() {
                 <input
                   type="text"
                   name="facultyAdvisor"
+                  id="org-advisor-input"
+                  className={`profile-form-input ${isEditing ? 'editable-active' : ''}`}
                   value={clubData.facultyAdvisor}
                   onChange={handleChange}
                   disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  readOnly={!isEditing}
+                  placeholder="Enter faculty advisor"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Contact Email
+                <label style={{ display: 'flex', alignItems: 'center', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6, flexWrap: 'wrap' }}>
+                  <span>Contact Email</span>
+                  <span className="profile-readonly-badge">
+                    <Lock size={10} /> Read Only &bull; Account Identity
+                  </span>
                 </label>
                 <input
                   type="email"
                   name="email"
+                  id="org-email-input"
+                  className="profile-form-input readonly-field"
                   value={clubData.email}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  style={{
-                    width: '100%',
-                    padding: '0.625rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-subtle)',
-                    background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    fontSize: '0.875rem'
-                  }}
+                  disabled
+                  readOnly
+                  title="Contact email is associated with your organizer credentials."
                 />
               </div>
             </div>
@@ -304,34 +320,28 @@ export default function OrganizerProfile() {
               </label>
               <textarea
                 name="bio"
+                id="org-bio-input"
                 rows={3}
+                className={`profile-form-textarea ${isEditing ? 'editable-active' : ''}`}
                 value={clubData.bio}
                 onChange={handleChange}
                 disabled={!isEditing}
-                style={{
-                  width: '100%',
-                  padding: '0.625rem 0.85rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  background: isEditing ? 'var(--bg-surface)' : 'var(--bg-surface-hover)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                  fontSize: '0.875rem',
-                  resize: 'vertical'
-                }}
+                readOnly={!isEditing}
+                placeholder="Enter club bio and mission statement..."
               />
             </div>
 
             {isEditing && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <button
                   type="button"
                   className="btn-outline"
-                  onClick={() => setIsEditing(false)}
+                  onClick={handleCancelEdit}
+                  id="org-form-cancel-edit-btn"
                 >
-                  Cancel
+                  <X size={15} /> Cancel Edit
                 </button>
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn-primary" id="org-form-save-changes-btn">
                   <Save size={15} /> Save Changes
                 </button>
               </div>
